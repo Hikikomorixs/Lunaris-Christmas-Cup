@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { allowAttempt, hasSession, ready, session } from './store';
+import { checkAccess, rotateAccess, allowAttempt, hasSession, ready, session } from './store';
 
 const password=process.env.ORGANIZER_PASSWORD ?? '';
 const secure=!!process.env.VERCEL || process.env.NODE_ENV==='production';
@@ -45,3 +45,20 @@ export function reply(body:unknown,status=200){
   return Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 }
 export const unavailable=()=>reply({error:'Nie udało się połączyć z bazą. Spróbuj ponownie.'},503);
+
+// A separate revocable grant for the broadcast desk. It cannot be used to edit the cup.
+const studioCookie=secure?'__Host-lunaris-studio':'lunaris-studio-dev';
+const validGrant=async (value?:string)=>!!(configured && value && /^[a-f0-9]{64}$/.test(value) && await checkAccess(key('studio:'+value)));
+export async function allowedStudio(){
+  return await organizer() || await validGrant((await cookies()).get(studioCookie)?.value);
+}
+export async function invite(revoke:boolean){
+  const value=revoke?'':randomBytes(32).toString('hex');
+  await rotateAccess(value?key('studio:'+value):'',lifetime);
+  return value;
+}
+export async function accept(value:string){
+  if(!await validGrant(value))return false;
+  (await cookies()).set(studioCookie,value,{...options,maxAge:lifetime});
+  return true;
+}

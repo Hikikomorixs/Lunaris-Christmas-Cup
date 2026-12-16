@@ -1,7 +1,9 @@
 import 'server-only';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sample, type Cup } from './cup';
+import { nums, opponents, sample, winner, type Cup } from './cup';
+
+import type {CastState,Selection,Pair} from './air';
 
 const url=process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const token=process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -39,29 +41,79 @@ function onDisk<T>(operation:(db:LocalDB)=>T,write=true):T{
   return result;
 }
 
-export async function readCup():Promise<{cup:Cup;version:number}>{
+async function stored(){
   const raw=local ? onDisk(db=>db[stateKey]?.value,false)
     : ready ? await redis<string|null>('GET',stateKey) : null;
-  if(!raw) return {cup:sample,version:0};
-  const {cup,version}=JSON.parse(raw);
+  const data=raw?JSON.parse(raw):{cup:sample,version:0};
+  const state:CastState={cup:data.cup,version:data.version,picks:data.picks??{}};
+  return {raw:raw||'',state};
+}
+export async function readCup(){
+  const {state:{cup,version}}=await stored();
   return {cup,version};
 }
+export async function readBroadcast(){
+  return (await stored()).state;
+}
 
-export async function saveCup(cup:Cup,version:number){
-  const value=JSON.stringify({cup,version:version+1});
+// Compare the entire record so neither a simultaneous score nor an OBS cue is lost.
+// The organizer's version changes only for tournament edits.
+async function commit(raw:string,next:CastState){
+  const value=JSON.stringify(next);
   if(local) return onDisk(db=>{
-    const current=db[stateKey];
-    if((current?JSON.parse(current.value).version:0)!==version) return false;
+    if((db[stateKey]?.value||'')!==raw)return false;
     db[stateKey]={value,until:0};
     return true;
   });
-  // Compare and replace in a single Redis operation, even across instances.
   return (await redis<number>('EVAL',`
-    local raw=redis.call('GET',KEYS[1])
-    local version=raw and cjson.decode(raw).version or 0
-    if version~=tonumber(ARGV[1]) then return 0 end
+    local current=redis.call('GET',KEYS[1]) or ''
+    if current~=ARGV[1] then return 0 end
     redis.call('SET',KEYS[1],ARGV[2])
-    return 1`,1,stateKey,version,value))===1;
+    return 1`,1,stateKey,raw,value))===1;
+}
+
+export async function saveCup(cup:Cup,version:number){
+  for(let n=0;n<3;n++){
+    const {raw,state}=await stored();
+    if(state.version!==version)return false;
+    const prev=state.cup,picks:CastState['picks']={};
+    for(const id of nums){
+      const a=prev.matches[id],b=cup.matches[id],entry=state.picks[id];
+      const old=opponents(prev,id),players=opponents(cup,id);
+      const samePair=prev.date===cup.date && prev.demo===cup.demo &&
+        players.every((p,i)=>p>=0 && old[i]===p && prev.players[p].name===cup.players[p].name);
+      if(b.status==='done' && (a.status!=='done'||winner(a)!==winner(b))){
+        picks[id]={pair:samePair&&entry?entry.pair:[null,null],intro:0,won:Date.now(),rev:crypto.randomUUID()};
+      }else if(entry && samePair && a.scores.join()===b.scores.join() && !(a.status==='live' && b.status==='soon')){
+        picks[id]=entry;
+      }
+    }
+    if(await commit(raw,{cup,version:version+1,picks}))return true;
+  }
+  return false;
+}
+
+export async function setPicks(id:number,pair:Pair,intro:boolean,version:number,rev:string){
+  const {raw,state}=await stored();
+  if(state.version!==version || (state.picks[id]?.rev??'')!==rev)return false;
+  if(state.cup.matches[id].status==='done'||opponents(state.cup,id).includes(-1))return false;
+  const next:Selection={pair,intro:intro?Date.now():0,won:0,rev:crypto.randomUUID()};
+  state.picks[id]=next;
+  return await commit(raw,state)?state:false;
+}
+
+const accessKey=prefix+'studio-key';
+export async function rotateAccess(value:string,ttl:number){
+  if(local)return onDisk(db=>{
+    if(value)db[accessKey]={value,until:Date.now()+ttl*1000};
+    else delete db[accessKey];
+  });
+  if(value)await redis('SET',accessKey,value,'EX',ttl);
+  else await redis('DEL',accessKey);
+}
+export async function checkAccess(value:string){
+  const saved=local?onDisk(db=>db[accessKey]?.value,false):await redis<string|null>('GET',accessKey);
+  return !!saved && saved===value;
 }
 
 export async function hasSession(id:string){
