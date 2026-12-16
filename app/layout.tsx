@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "./globals.css"; import "./skin.css"; import "./launcher.css"; import "./broadcast.css";
+import "./globals.css"; import "./skin.css"; import "./launcher.css"; import "./broadcast.css"; import "./studio.css";
 
 export const metadata: Metadata = {
   title: "Lunaris Christmas Cup | League of Legends",
