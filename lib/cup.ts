@@ -3,7 +3,7 @@ export type Match = {scores:[number,number], status:'soon'|'live'|'done', bo:1|3
 export type Cup = {double?:boolean, players:Player[], matches:Match[], date:string, demo:boolean, map:string, rules:string}
 export type Snapshot = {cup:Cup, version:number, admin:boolean}
 export const states = {soon:'Zaplanowany',live:'Na żywo',done:'Zakończony'};
-export const MIN_PLAYERS=2,MAX_PLAYERS=64,ICON_COUNT=10;
+export const MIN_PLAYERS=2,MAX_PLAYERS=64,ICON_COUNT=45;
 export const icons=Array.from({length:ICON_COUNT},(_,i)=>i);
 export function countPL(n:number,one:string,few:string,many:string){
  const mod=n%10;

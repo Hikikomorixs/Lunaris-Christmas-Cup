@@ -96,7 +96,7 @@ function MatchEditor({c,id,save,busy}:{c:Cup,id:number,save:Save,busy:boolean}){
  </form>
 }
 function Emblems({value,choose}:{value:number,choose:(icon:number)=>void}){
- return <div className="emblems">{icons.map(i=><button key={i} type="button" aria-label={'Ikona '+(i+1)} aria-pressed={value===i} onClick={()=>choose(i)}><img alt="" src={'/clash-'+i+'.png'}/></button>)}</div>
+ return <div className="emblems">{icons.map(i=><button key={i} type="button" aria-label={'Ikona '+(i+1)} aria-pressed={value===i} onClick={()=>choose(i)}><img alt="" loading="lazy" decoding="async" src={'/clash-'+i+'.png'}/></button>)}</div>
 }
 
 function AddPlayers({c,save,busy}:{c:Cup,save:Save,busy:boolean}){
@@ -366,7 +366,7 @@ export default function Tournament({initial,date,count}:{initial?:Snapshot,date?
  useEffect(()=>{
    if(initial || entered) return;
    let active=true,loaded=0;
-   const sources=['/braum.jpg','/poppy.jpg','/freljord.jpg','/cup.png','/king.jpg','/play.png','/jinx.jpg',...icons.map(i=>'/clash-'+i+'.png')];
+   const sources=['/braum.jpg','/poppy.jpg','/freljord.jpg','/cup.png','/king.jpg','/play.png','/jinx.jpg',...icons.slice(0,10).map(i=>'/clash-'+i+'.png')];
    const jobs:Promise<unknown>[]=sources.map(url=>{const img=new Image();img.src=url;return img.decode()});
    jobs.push(document.fonts.load('400 64px Newsreader'),document.fonts.load('italic 400 48px Newsreader'),document.fonts.load('500 16px Inter'));
    const showProgress=()=>{loaded+=1;if(active)setPercent(old=>Math.max(old,Math.round(loaded/jobs.length*95)))};
