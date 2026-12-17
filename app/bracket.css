@@ -87,3 +87,31 @@
 }
 .camera-links>div button{display:inline-flex;align-items:center;gap:8px}
 .camera-links>div button svg{height:17px;width:17px}
+
+/* Organizer roster controls */
+.add-participant,.add-shortcut,.more-names,.new-player button{display:flex;align-items:center;justify-content:center;gap:8px;color:#edce95}
+.add-participant,.add-shortcut{border:1px solid #987b4d;background:linear-gradient(#142b40,#061320)}
+.add-participant{margin:0 auto 15px;min-height:44px;padding:0 20px;font:550 1rem Inter,sans-serif}
+.add-shortcut{width:29px;height:29px;flex:none;margin-block:-5px}
+.add-participant:hover:enabled,.add-shortcut:hover:enabled,.new-player button:hover:enabled,.new-player button[aria-expanded=true]{border-color:#f1d08b;color:#ffe8b7;background:#17324b}
+.add-participant:disabled,.add-shortcut:disabled{opacity:.64}
+.add-participant svg,.add-shortcut svg,.more-names svg,.new-player svg{width:18px;height:18px}
+.add-form fieldset{margin:0;border:0;padding:0;min-width:0}
+.add-form legend{padding:0 0 9px}
+.new-names{display:grid;gap:10px}
+.new-player{display:flex;gap:8px;align-items:center}
+.new-player input{margin:0;min-height:46px;flex:1}
+.new-player button{border:1px solid #594d36;width:46px;height:46px;flex:none;background:#05111e}
+.new-player .crest{width:34px;height:34px}
+.new-player input+button{width:32px;border-color:transparent;background:none;color:#b1bfce}
+.new-names .emblems{margin:10px 0}
+.more-names{min-height:41px;font-size:.94rem;margin-top:3px}
+.more-names:hover{color:#fff2da}
+.registration-summary{margin-top:12px;padding:16px 0 12px;border-block:1px solid #394d5f}
+.registration-summary strong{display:block;color:#ffebc5;font:500 1.5rem/1.1 Newsreader,serif}
+.registration-summary>span{display:block;font-size:.9rem;line-height:1.55;color:#bbcddd;margin-top:5px}
+.registration-summary .seed-preview{border:0;padding:0;margin-top:10px}
+.registration-summary .seed-preview>div{padding-top:10px;padding-bottom:0}
+.registration-summary .seed-preview>div+div{margin-top:10px}
+@media(min-width:841px){.add-participant{margin-bottom:0}}
+@media(max-width:440px){.registration-summary .seed-preview>div{flex-wrap:wrap;gap:4px 10px}.registration-summary .seed-preview span{text-align:left}}

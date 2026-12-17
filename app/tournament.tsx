@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState, type CSSProperties} from 'react';
 import {Swords, Check, Plus, Minus, UsersRound, Volume2,VolumeX, Shuffle,PanelRightClose,PanelRightOpen,Search, Snowflake, Maximize, Minimize, Settings, CalendarDays, X, Pencil, CircleAlert, Play, Radio, LogOut} from 'lucide-react';
-import {type Snapshot, type Cup, type Match,bracket,format,icons,ICON_COUNT,MIN_PLAYERS,MAX_PLAYERS,validSize,playerCount,matchCount,countPL,resizeSchedule,record,states,label,opponents,nameOf,datePL,winner,validate,editMatch,resetMatch} from '../lib/cup';
+import {type Snapshot, type Cup, type Match, type Player,bracket,format,icons,ICON_COUNT,MIN_PLAYERS,MAX_PLAYERS,validSize,playerCount,matchCount,countPL,resizeSchedule,record,states,label,opponents,nameOf,datePL,winner,validate,editMatch,resetMatch} from '../lib/cup';
 
 import {featured} from '../lib/air';
 import {useFeed} from './use-feed';
@@ -9,7 +9,7 @@ import {Bracket,Crest,MatchStatus} from './bracket';
 import {StreamSetup} from './broadcast';
 
 const tabs=['Start','Drabinka','Mecze','Gracze'];
-type Modal={kind:'settings'}|{kind:'stream'}|{kind:'match'|'player', id:number};
+type Modal={kind:'add'}|{kind:'settings'}|{kind:'stream'}|{kind:'match'|'player', id:number};
 type Open=(m:Modal)=>void;
 
 function Matches({cup:c,open}:{cup:Cup,open:Open}){
@@ -28,11 +28,22 @@ function Matches({cup:c,open}:{cup:Cup,open:Open}){
   <p className="muted note">Godziny spotkań podano według czasu polskiego.</p>
  </div>
 }
-function Players({cup:c,open}:{cup:Cup,open:Open}){
- return <div className="pane grid">{c.players.map((player,i)=>{
+function AddButton({cup,open,compact=false}:{cup:Cup,open:Open,compact?:boolean}){
+ const full=cup.players.length>=MAX_PLAYERS;
+ const title=full?'Osiągnięto limit '+playerCount(MAX_PLAYERS):'Dodaj uczestnika';
+ return <button type="button" className={compact?'add-shortcut':'add-participant'} title={title}
+   aria-label={compact?'Dodaj uczestnika z listy':undefined} disabled={full} onClick={()=>open({kind:'add'})}>
+   <Plus aria-hidden/>{!compact&&title}
+ </button>;
+}
+function Players({cup:c,open,admin}:{cup:Cup,open:Open,admin:boolean}){
+ return <>
+ {admin&&<AddButton cup={c} open={open}/>}
+ <div className="pane grid">{c.players.map((player,i)=>{
  const r=record(c,i);
  return <button key={i} onClick={()=>open({kind:'player',id:i})}><span className="medal"><Crest player={player}/></span><strong>{player.name}</strong><small>Wygrane {r.won} <span>·</span> Przegrane {r.lost}</small></button>
  })}</div>
+ </>;
 }
 function MatchView({c,id,admin,edit,open}:{c:Cup,id:number,admin:boolean,edit:()=>void,open:Open}) {
  const m=c.matches[id];
@@ -82,11 +93,73 @@ function MatchEditor({c,id,save,busy}:{c:Cup,id:number,save:Save,busy:boolean}){
    <button className="primary" disabled={busy||!!error}>{busy?'Zapisywanie…':'Zapisz mecz'}</button>
  </form>
 }
+function Emblems({value,choose}:{value:number,choose:(icon:number)=>void}){
+ return <div className="emblems">{icons.map(i=><button key={i} type="button" aria-label={'Ikona '+(i+1)} aria-pressed={value===i} onClick={()=>choose(i)}><img alt="" src={'/clash-'+i+'.png'}/></button>)}</div>
+}
+
+function AddPlayers({c,save,busy}:{c:Cup,save:Save,busy:boolean}){
+ const initial=c.players.length;
+ const [added,setAdded]=useState<Player[]>([{name:'',icon:initial%ICON_COUNT}]);
+ const [picker,pick]=useState<number|null>(null);
+ const [reset,confirmReset]=useState(false);
+ const list=useRef<HTMLDivElement>(null);
+ const count=initial+added.length;
+ const players=c.players.concat(added.map(p=>({...p,name:p.name.trim()})));
+ const next:Cup={...c,players,matches:resizeSchedule(c,count),demo:false};
+ const plan=format(next);
+ const started=!c.demo&&c.matches.some(m=>m.status!=='soon');
+ const incomplete=added.some(p=>!p.name.trim());
+ const error=incomplete?'':validate(next);
+ const blocked=busy||incomplete||!!error||(started&&!reset);
+ const opening=plan.nums.filter(id=>plan.tree[id].some(slot=>typeof slot==='number'&&slot>initial));
+ function update(i:number,change:Partial<Player>){
+   setAdded(old=>old.map((p,j)=>j===i?{...p,...change}:p));
+ }
+ function changeRows(rows:Player[]){
+   pick(null);confirmReset(false);setAdded(rows);
+ }
+ return <form className="add-form" onSubmit={e=>{e.preventDefault();if(!blocked)save(next,reset)}}>
+   <fieldset disabled={busy}>
+     <legend>Nick gracza</legend>
+     <div ref={list} className="new-names">
+       {added.map((p,i)=>{
+         const seed=initial+i+1;
+         return <div key={seed}>
+           <div className="new-player">
+             <button type="button" title="Zmień emblemat" aria-label={'Emblemat gracza '+seed} aria-expanded={picker===i} onClick={()=>pick(picker===i?null:i)}>
+               <Crest player={p}/>
+             </button>
+             <input autoComplete="off" placeholder="Wpisz nick" value={p.name} aria-label={'Nick gracza '+seed} required maxLength={24} onChange={e=>update(i,{name:e.target.value})}/>
+             {added.length>1&&<button type="button" aria-label={'Usuń pole '+seed} onClick={()=>changeRows(added.filter((_,k)=>k!==i))}><X/></button>}
+           </div>
+           {picker===i&&<Emblems value={p.icon} choose={icon=>{update(i,{icon});pick(null)}}/>}
+         </div>
+       })}
+     </div>
+     {count<MAX_PLAYERS&&<button type="button" className="more-names" onClick={()=>{
+       changeRows([...added,{name:'',icon:count%ICON_COUNT}]);
+       requestAnimationFrame(()=>list.current?.querySelector<HTMLInputElement>(':scope > div:last-child input')?.focus());
+     }}><Plus/>Dodaj kolejny nick</button>}
+   </fieldset>
+   {error&&<p role="alert" className="warn">{error}</p>}
+   <div className="registration-summary">
+     <strong aria-live="polite">{initial} → {playerCount(count)}</strong>
+     <span>{plan.byes?countPL(plan.rounds[0].length,'baraż','baraże','baraży'):'Bez baraży'} · {matchCount(plan.nums.length)}{c.double?' + możliwy rewanż':''}</span>
+     {!incomplete&&!error&&<div className="seed-preview">{opening.map(id=><div key={id}>
+       <small>{label(next,id)}</small>
+       <span>{nameOf(next,id,0)} <em>vs</em> {nameOf(next,id,1)}</span>
+     </div>)}</div>}
+   </div>
+   {started&&<label className="reset caution"><input type="checkbox" checked={reset} disabled={busy} onChange={e=>confirmReset(e.target.checked)}/><span>Turniej już trwa. Potwierdzam wyzerowanie wszystkich wyników i przebudowę drabinki.</span></label>}
+   <button className="primary" disabled={blocked}>{busy?'Zapisywanie…':started?'Wyzeruj wyniki i dodaj':'Dodaj do drabinki'}</button>
+ </form>
+}
+
 function PlayerEditor({c,id,save,busy}:{c:Cup,id:number,save:Save,busy:boolean}){
  const [t,set]=useState(c.players[id]);
  return <form onSubmit={e=>{e.preventDefault();save({...c,players:c.players.map((v,i)=>i===id?t:v)})}}>
   <label>Nick gracza<input value={t.name} required maxLength={24} onChange={e=>set({...t,name:e.target.value})}/></label>
-  <div className="emblems">{icons.map((_,i)=><button key={i} type="button" aria-label={'Ikona '+(i+1)} aria-pressed={t.icon===i} onClick={()=>set({...t,icon:i})}><img alt="" src={'/clash-'+i+'.png'}/></button>)}</div>
+  <Emblems value={t.icon} choose={icon=>set({...t,icon})}/>
   <button className="primary" disabled={busy}>{busy?'Zapisywanie…':'Zapisz gracza'}</button>
  </form>
 }
@@ -172,7 +245,7 @@ function Overlay({modal,open,close,snap,update}:{modal:Modal,open:Open,close:()=
  const {cup:c,admin,version}=snap;
  const [editing,edit]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[]);
+ useEffect(()=>{const el=ref.current!;el.showModal();el.querySelector<HTMLInputElement>('.new-player input')?.focus();return ()=>el.close()},[]);
  const save:Save=async (next,confirmReset=false)=>{
   const msg=validate(next);if(msg){setError(msg);return}
   setBusy(true);setError('');
@@ -196,12 +269,12 @@ function Overlay({modal,open,close,snap,update}:{modal:Modal,open:Open,close:()=
  const args={c,admin,edit:()=>edit(true),open,save,busy};
  return <dialog ref={ref} aria-labelledby="modal-title" onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(e.target===ref.current&&!busy)close()}}>
   <section className="modal"><button className="square close" aria-label="Zamknij" disabled={busy} onClick={close}><X/></button>
-  <h2 id="modal-title">{modal.kind==='stream'?'Transmisja w OBS':modal.kind==='settings'?'Panel organizatora':modal.kind==='player'?c.players[modal.id].name:label(c,modal.id)}</h2>
+  <h2 id="modal-title">{modal.kind==='add'?'Dodaj uczestnika':modal.kind==='stream'?'Transmisja w OBS':modal.kind==='settings'?'Panel organizatora':modal.kind==='player'?c.players[modal.id].name:label(c,modal.id)}</h2>
   {admin&&(modal.kind==='settings'||modal.kind==='stream')&&<div className="staff-actions">
     {modal.kind==='settings'?<button onClick={()=>open({kind:'stream'})}><Radio/>Transmisja w OBS</button>:<button onClick={()=>open({kind:'settings'})}><Settings/>Ustawienia</button>}
     <button disabled={busy} onClick={leave}><LogOut/>Wyloguj</button>
   </div>}
-  {modal.kind==='stream'?(admin&&<StreamSetup cup={c}/>):modal.kind==='settings'?(admin&&<Setup {...args}/>):modal.kind==='player'?(admin&&editing?<PlayerEditor {...args} id={modal.id}/>:<PlayerView {...args} id={modal.id}/>):(admin&&editing?<MatchEditor {...args} id={modal.id}/>:<MatchView {...args} id={modal.id}/>)}
+  {modal.kind==='add'?(admin&&<AddPlayers {...args}/>):modal.kind==='stream'?(admin&&<StreamSetup cup={c}/>):modal.kind==='settings'?(admin&&<Setup {...args}/>):modal.kind==='player'?(admin&&editing?<PlayerEditor {...args} id={modal.id}/>:<PlayerView {...args} id={modal.id}/>):(admin&&editing?<MatchEditor {...args} id={modal.id}/>:<MatchView {...args} id={modal.id}/>)}
   {error&&<p role="alert" className="warn">{error}</p>}
   </section>
  </dialog>
@@ -212,12 +285,12 @@ function Snow(){
 }
 
 
-function Roster({cup:c,open}:{cup:Cup,open:Open}){
+function Roster({cup:c,open,admin}:{cup:Cup,open:Open,admin:boolean}){
  const [query,search]=useState('');
  const people=c.players.map((p,id)=>({p,id,...record(c,id)})).filter(({p})=>p.name.toLowerCase().includes(query.trim().toLowerCase()));
  const live=people.filter(p=>p.state==='live').length;
  return <aside className="roster" aria-label="Lista graczy">
-   <div className="roster-label">Uczestnicy <strong>{c.players.length}</strong></div>
+   <div className="roster-label">Uczestnicy <strong>{c.players.length}</strong>{admin&&<AddButton cup={c} open={open} compact/>}</div>
    <label className="search"><Search/><input placeholder="Szukaj gracza" aria-label="Szukaj gracza" type="search" value={query} onChange={e=>search(e.target.value)}/></label>
    <div className="people">
     {people.map(({p,id,title,state,won,lost})=><button className={'person '+state} key={id} onClick={()=>open({kind:'player',id})}>
@@ -363,11 +436,11 @@ export default function Tournament({initial,date,count}:{initial?:Snapshot,date?
       <CupTitle/>
       <div className="meta"><span><Swords/>1 vs 1</span><span><UsersRound/>{playerCount(c.players.length)}</span><span><CalendarDays/>{datePL(c.date)}</span></div>
      </div>
-     <div className="content" key={tab+'-'+shape}>{tab===1?<Bracket {...props}/>:tab===2?<Matches {...props}/>:<Players {...props}/>}</div>
+     <div className="content" key={tab+'-'+shape}>{tab===1?<Bracket {...props}/>:tab===2?<Matches {...props}/>:<Players {...props} admin={snap.admin}/>}</div>
     </>}
     <footer>{c.demo&&<span>Dane przykładowe</span>}<a href="https://www.riotgames.com/pl/legal" target="_blank" rel="noreferrer">Projekt fanowski z materiałami Riot Games. Riot Games nie wspiera ani nie sponsoruje projektu.</a></footer>
    </main>
-   {rail&&<Roster {...props}/>}
+   {rail&&<Roster {...props} admin={snap.admin}/>}
    {modal&&!sizeChanged&&<Overlay key={JSON.stringify(modal)} modal={modal} open={show} close={()=>show(null)} snap={snap} update={setSnap}/>}
  </div>;
 }
