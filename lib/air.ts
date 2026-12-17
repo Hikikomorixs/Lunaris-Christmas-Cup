@@ -1,7 +1,7 @@
-import {format,MAX_PLAYERS,opponents,type Cup} from './cup';
+import {format,MAX_PLAYERS,opponents,type Board,type Cup} from './cup';
 export type Pair=[string|null,string|null];
 export type Selection={pair:Pair;intro:number;won:number;rev:string};
-export type CastState={cup:Cup;version:number;picks:Record<number,Selection|undefined>};
+export type CastState={cup:Cup;version:number;board:Board;picks:Record<number,Selection|undefined>};
 export type CastFeed=CastState & {now:number};
 export type Options={pinned?:number,flip:boolean,bottom:boolean};
 export const INTRO_MS=6000,WIN_MS=8000;
@@ -13,9 +13,11 @@ export function latestWin(feed:CastFeed){
   }
   return last;
 }
-export function matchOrder(c:Cup){
+export function matchOrder(c:Cup,view?:Board){
   const live:number[]=[],ready:number[]=[],waiting:number[]=[],done:number[]=[];
-  for(const id of format(c).order){
+  const plan=format(c);
+  for(const id of plan.order){
+    if(view&&plan.board[id]!==view)continue;
     const status=c.matches[id].status;
     if(status==='live')live.push(id);
     else if(status==='done')done.push(id);

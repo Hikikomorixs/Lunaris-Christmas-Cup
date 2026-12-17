@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Check, Copy, MonitorPlay, Radio, RotateCcw, Search, X} from 'lucide-react';
 import {label,format,nameOf,opponents,states,type Cup} from '../../lib/cup';
 import {query,type CastFeed,type Options,type Pair} from '../../lib/air';
+import {BoardSwitch} from '../broadcast';
 import {art,hero,heroes,Icon,Presentation,Scorebar,useAir} from '../on-air';
 
 export function Join(){
@@ -50,6 +51,7 @@ export function Studio({options,initial}:{options:Options,initial:CastFeed}){
           <Scorebar {...props}/>
           {cue&&<Presentation {...props} key={cue.rev} kind={cue.kind}/>}
         </div>
+        <BoardSwitch feed={feed} receive={receive} offline={offline}/>
         <label className="studio-match">Mecz do obsługi
           <select value={selected!==undefined&&selected<=format(c).final?selected:''} onChange={e=>{
             const v=e.target.value===''?undefined:Number(e.target.value);

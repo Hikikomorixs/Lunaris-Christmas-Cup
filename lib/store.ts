@@ -1,7 +1,7 @@
 import 'server-only';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { format, opponents, sample, winner, type Cup } from './cup';
+import { format, opponents, sample, winner, type Board, type Cup } from './cup';
 
 import type {CastState,Selection,Pair} from './air';
 
@@ -48,7 +48,8 @@ async function stored(){
   // Accept saved tournaments from the timed version. Keep raw intact for CAS.
   const cup:Cup=data.cup;
   if(raw)for(const match of cup.matches)if('time' in match)delete match.time;
-  const state:CastState={cup,version:data.version,picks:data.picks??{}};
+  const board:Board=format(cup).sections.includes(data.board)?data.board:'upper';
+  const state:CastState={cup,version:data.version,picks:data.picks??{},board};
   return {raw:raw||'',state};
 }
 export async function readCup(){
@@ -84,7 +85,8 @@ export async function saveCup(cup:Cup,version:number,confirmReset=false){
       if(cup.matches.some(m=>m.status!=='soon')||
         (!confirmReset&&!prev.demo&&prev.matches.some(m=>m.status!=='soon')))return 'reset';
       // IDs change when a different number of players enter the bracket.
-      if(await commit(raw,{cup,version:version+1,picks:{}}))return true;
+      const board=format(cup).sections.includes(state.board)?state.board:'upper';
+      if(await commit(raw,{cup,version:version+1,picks:{},board}))return true;
       continue;
     }
     for(const id of format(cup).nums){
@@ -98,7 +100,20 @@ export async function saveCup(cup:Cup,version:number,confirmReset=false){
         picks[id]=entry;
       }
     }
-    if(await commit(raw,{cup,version:version+1,picks}))return true;
+    if(await commit(raw,{cup,version:version+1,picks,board:state.board}))return true;
+  }
+  return false;
+}
+
+// Switching the on-air board never changes the tournament version or match cues.
+export async function setBoard(board:Board,previous:Board){
+  for(let n=0;n<3;n++){
+    const {raw,state}=await stored();
+    if(!format(state.cup).sections.includes(board))return false;
+    if(state.board===board)return state;
+    if(state.board!==previous)return false;
+    const updated={...state,board};
+    if(await commit(raw,updated))return updated;
   }
   return false;
 }

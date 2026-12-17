@@ -1,8 +1,8 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {Copy,Check} from 'lucide-react';
-import {label,format,nameOf,type Cup} from '../lib/cup';
-import {featured,query,type Options} from '../lib/air';
+import {label,format,nameOf,type Board,type Cup} from '../lib/cup';
+import {featured,query,type CastFeed,type Options} from '../lib/air';
 import {Scorebar,Presentation,useAir} from './on-air';
 
 export function Broadcast(options:Options){
@@ -13,6 +13,40 @@ export function Broadcast(options:Options){
     {props&&cue&&<Presentation key={cue.rev} kind={cue.kind} {...props}/>}
   </main>;
 }
+const boardTitles={upper:'Wygrani',lower:'Przegrani',finals:'Wielki finał'};
+type SwitchProps={feed?:CastFeed;receive:(next:CastFeed)=>void;offline:boolean};
+export function BoardSwitch({feed,receive,offline}:SwitchProps){
+  const [pending,setPending]=useState<Board|null>(null);
+  const [error,setError]=useState('');
+  if(!feed)return <p className="muted">{offline?'Brak połączenia z OBS.':'Wczytywanie widoku…'}</p>;
+  if(!feed.cup.double)return null;
+  const previous=feed.board;
+  async function change(board:Board){
+    if(offline||pending||previous===board)return;
+    setPending(board);setError('');
+    try{
+      const response=await fetch('/api/broadcast',{method:'PATCH',
+        headers:{'Content-Type':'application/json','X-Cup-Edit':'1'},
+        body:JSON.stringify({board,previous})});
+      const data=await response.json();
+      if(!response.ok){setError(data.error||'Nie udało się przełączyć planszy.');return}
+      receive(data);
+    }catch{setError('Sprawdź połączenie i spróbuj ponownie.')}
+    finally{setPending(null)}
+  }
+  return <fieldset className="obs-board-control">
+    <legend>Drabinka w OBS</legend>
+    <div>{format(feed.cup).sections.map(b=>
+      <button key={b} type="button" aria-pressed={previous===b} disabled={offline||!!pending} onClick={()=>change(b)}>
+        {previous===b&&<Check aria-hidden/>}{boardTitles[b]}
+      </button>
+    )}</div>
+    <small role="status" className={error||offline?'switch-error':''}>
+      {offline?'Brak połączenia z turniejem.':error||(pending?'Przełączanie…':'Kliknięcie zmienia widok na żywo. Wyniki odświeżają się automatycznie.')}
+    </small>
+  </fieldset>;
+}
+
 export function StreamSetup({cup:c}:{cup:Cup}){
   const [match,pin]=useState(''),[flip,swap]=useState(false),[bottom,align]=useState(false);
   const [copied,mark]=useState(false),[origin,setOrigin]=useState('');
@@ -36,8 +70,7 @@ export function StreamSetup({cup:c}:{cup:Cup}){
   const desk=origin+'/studio'+search;
   const guest=desk+'#'+ticket;
   const [boardCopied,markBoard]=useState(false);
-  const [board,setBoard]=useState('');
-  const boardUrl=origin+'/overlay/drabinka'+(board?'?widok='+board:'');
+  const boardUrl=origin+'/overlay/drabinka';
   async function copyBoard(){
     try{await navigator.clipboard.writeText(boardUrl);markBoard(true);setTimeout(()=>markBoard(false),2500)}
     catch{(document.getElementById('board-url') as HTMLInputElement)?.select()}
@@ -64,13 +97,7 @@ export function StreamSetup({cup:c}:{cup:Cup}){
     <div className="director-links second-source">
       <h3>Drabinka między meczami</h3>
       <p className="muted">Osobne źródło przeglądarkowe 1920 × 1080. Pokazuje tylko zapisane wyniki, bez panelu i edycji.</p>
-      {c.double&&<label>Widok drabinki<select value={board} onChange={e=>{markBoard(false);setBoard(e.target.value)}}>
-        <option value="">Automatyczny</option>
-        <option value="wygrani">Drabinka wygranych</option>
-        {c.players.length>2&&<option value="przegrani">Drabinka przegranych</option>}
-        <option value="final">Wielki finał</option>
-      </select></label>}
-      {c.double&&!board&&<p className="muted">Podczas gry widać aktywną drabinkę. W przerwie widok zmienia się co 12 sekund, a po wyłonieniu finalistów pozostaje na finale.</p>}
+      {c.double&&<BoardSwitch feed={preview.feed} receive={preview.receive} offline={preview.offline}/>}
       <label>Adres drabinki do OBS<input id="board-url" value={boardUrl} readOnly onFocus={e=>e.target.select()}/></label>
       <button className="primary" type="button" onClick={copyBoard}>{boardCopied?<><Check/>Skopiowano</>:<><Copy/>Kopiuj adres drabinki</>}</button>
       <a className="cast-link" href={boardUrl} target="_blank" rel="noreferrer">Podgląd drabinki</a>
