@@ -45,7 +45,10 @@ async function stored(){
   const raw=local ? onDisk(db=>db[stateKey]?.value,false)
     : ready ? await redis<string|null>('GET',stateKey) : null;
   const data=raw?JSON.parse(raw):{cup:ready?sample:{...sample,demo:true},version:0};
-  const state:CastState={cup:data.cup,version:data.version,picks:data.picks??{}};
+  // Accept saved tournaments from the timed version. Keep raw intact for CAS.
+  const cup:Cup=data.cup;
+  if(raw)for(const match of cup.matches)if('time' in match)delete match.time;
+  const state:CastState={cup,version:data.version,picks:data.picks??{}};
   return {raw:raw||'',state};
 }
 export async function readCup(){

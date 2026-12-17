@@ -1,6 +1,6 @@
 'use client';
 import {useState,type CSSProperties} from 'react';
-import {ShieldQuestionMark,Check,Clock3,CheckCheck,Trophy} from 'lucide-react';
+import {ShieldQuestionMark,Check,CheckCheck,Trophy} from 'lucide-react';
 import {type Board,boardName,type Cup,type Player,type Match,format,opponents,nameOf,states,label,winner} from '../lib/cup';
 import {featured} from '../lib/air';
 import './bracket.css';
@@ -11,7 +11,7 @@ export function Crest({player}:{player?:Player}) {
  return player ? <img className="crest" alt="" src={'/clash-'+player.icon+'.png'}/> : <ShieldQuestionMark className="crest unknown" strokeWidth={1.4}/>;
 }
 export function MatchStatus({match:m}:{match:Match}) {
- return <span className={'status '+m.status}>{m.status==='live'?<><i/>Na żywo</>:m.status==='done'?<><CheckCheck/>Zakończony</>:<><Clock3/>{m.time}</>}</span>;
+ return <span className={'status '+m.status}>{m.status==='live'?<><i/>Na żywo</>:m.status==='done'?<><CheckCheck/>Zakończony</>:states.soon}</span>;
 }
 function Card({cup:c,id,open}:{cup:Cup,id:number,open?:Open}) {
  const m=c.matches[id],won=winner(m);
@@ -21,7 +21,7 @@ function Card({cup:c,id,open}:{cup:Cup,id:number,open?:Open}) {
    const name=nameOf(c,id,k);
    return compact?name.replace('Zwycięzca ','W · ').replace('Przegrany z górnej','P · Góra').replace('Przegrany ','P · ').replace('Wygrany ','W · ').replace('barażu ','B '):name;
  };
- return <Tag className={'game '+m.status+(id===format(c).final?' final':'')} onClick={open?()=>open({kind:'match',id}):undefined} aria-label={[label(c,id),nameOf(c,id,0),nameOf(c,id,1),states[m.status],m.status==='soon'?m.time:m.scores.join(' do '),'BO'+m.bo].join(', ')}>
+ return <Tag className={'game '+m.status+(id===format(c).final?' final':'')} onClick={open?()=>open({kind:'match',id}):undefined} aria-label={[label(c,id),nameOf(c,id,0),nameOf(c,id,1),'Mecz '+(id+1),states[m.status],...(m.status==='soon'?[]:[m.scores.join(' do ')]),'BO'+m.bo].join(', ')}>
    <span className="box">
     {opponents(c,id).map((player,k)=><span key={k} className={'line '+(won===k?'won':won>=0?'lost':player<0?'empty':'')}>
      <Crest player={c.players[player]}/><span className={player>=0 && c.players[player].name.length>12?"player-name long":"player-name"}>{player<0?display(k):c.players[player].name}</span>
@@ -29,7 +29,7 @@ function Card({cup:c,id,open}:{cup:Cup,id:number,open?:Open}) {
      <b>{m.status==='soon'?'–':m.scores[k]}</b>
     </span>)}
    </span>
-   <span className="under"><MatchStatus match={m}/><span>BO{m.bo}</span></span>
+   <span className="under">{m.status==='soon'?<span>Mecz {id+1}</span>:<MatchStatus match={m}/>}<span>BO{m.bo}</span></span>
  </Tag>
 }
 

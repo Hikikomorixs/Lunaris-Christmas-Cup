@@ -13,10 +13,20 @@ export function latestWin(feed:CastFeed){
   }
   return last;
 }
+export function matchOrder(c:Cup){
+  const live:number[]=[],ready:number[]=[],waiting:number[]=[],done:number[]=[];
+  for(const id of format(c).order){
+    const status=c.matches[id].status;
+    if(status==='live')live.push(id);
+    else if(status==='done')done.push(id);
+    else if(opponents(c,id).includes(-1))waiting.push(id);
+    else ready.push(id);
+  }
+  return {live,ready,waiting,done};
+}
 export function featured(c:Cup){
-  const ordered=[...format(c).nums].sort((a,b)=>c.matches[a].time.localeCompare(c.matches[b].time));
-  return ordered.find(i=>c.matches[i].status==='live')
-    ?? ordered.find(i=>c.matches[i].status==='soon'&&!opponents(c,i).includes(-1)) ?? format(c).final;
+  const {live,ready}=matchOrder(c);
+  return live[0]??ready[0]??format(c).final;
 }
 export function readOptions(p:Record<string,string|string[]|undefined>):Options{
   const pinned=typeof p.mecz==='string' && /^[1-9]\d*$/.test(p.mecz) && Number(p.mecz)<2*MAX_PLAYERS ? Number(p.mecz)-1 : undefined;

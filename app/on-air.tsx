@@ -36,7 +36,7 @@ export function Scorebar({cup:c,id,flip,pair=[null,null]}:Graphic){
     <div className="cast-label">
       <b>Lunaris Christmas Cup</b>
       <span>{label(c,id)} · BO{m.bo}</span>
-      <span className={'cast-'+m.status}>{m.status==='live'?'Na żywo':m.status==='done'?'Koniec':m.time}</span>
+      <span className={'cast-'+m.status}>{m.status==='live'?'Na żywo':m.status==='done'?'Koniec':'Mecz '+(id+1)}</span>
       {c.demo&&<span>Demo</span>}
     </div>
   </div>;

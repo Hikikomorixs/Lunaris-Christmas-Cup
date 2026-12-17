@@ -35,7 +35,7 @@ export default function BracketScreen({initial,fixed}:{initial?:CastFeed,fixed?:
        <><span>{id===final?'Zwycięzca turnieju':label(c,id)+' · Zwycięzca'}</span>
          <strong><Crest player={c.players[win===0?a:b]}/>{nameOf(c,id,win)}</strong><b>{m.scores[win]} : {m.scores[1-win]}</b></>:
        <><span className={m.status}>{m.status==='live'?'Na żywo':'Następny mecz'} <i>·</i> {label(c,id)}</span>
-       <strong><Crest player={c.players[a]}/>{nameOf(c,id,0)}</strong><b>{m.status==='live'?m.scores.join(' : '):m.time}</b>
+       <strong><Crest player={c.players[a]}/>{nameOf(c,id,0)}</strong><b>{m.status==='live'?m.scores.join(' : '):'vs'}</b>
        <strong>{nameOf(c,id,1)}<Crest player={c.players[b]}/></strong></>}
    </div>
  </main>

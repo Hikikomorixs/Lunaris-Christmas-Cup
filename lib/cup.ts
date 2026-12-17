@@ -1,5 +1,5 @@
 export type Player = {name:string, icon:number}
-export type Match = {time:string, scores:[number,number], status:'soon'|'live'|'done', bo:1|3|5}
+export type Match = {scores:[number,number], status:'soon'|'live'|'done', bo:1|3|5}
 export type Cup = {double?:boolean, players:Player[], matches:Match[], date:string, demo:boolean, map:string, rules:string}
 export type Snapshot = {cup:Cup, version:number, admin:boolean}
 export const states = {soon:'Zaplanowany',live:'Na żywo',done:'Zakończony'};
@@ -136,7 +136,15 @@ function build(n:number,double:boolean,rematch:boolean){
    }
  }
  const nums=tree.map((_,i)=>i).slice(0,final+1);
- return {capacity,byes,rows,lowerRows,board,sections,tree,rounds,stages,stageOf,names,targets,refs,next,positions,nums,final,upper};
+ // Interleave both brackets by the round in which each pairing can be known.
+ // IDs stay fixed for existing results, champion picks and pinned OBS sources.
+ const levelOf:number[]=[];
+ for(const id of nums){
+   levelOf[id]=Math.max(board[id]==='upper'?stageOf[id]:0,
+     ...tree[id].map(slot=>typeof slot==='number'?0:levelOf[slot.from]+1));
+ }
+ const order=nums.slice().sort((a,b)=>levelOf[a]-levelOf[b]||a-b);
+ return {capacity,byes,rows,lowerRows,board,sections,tree,rounds,stages,stageOf,names,targets,refs,next,positions,nums,order,final,upper};
 }
 const cache=new Map<string,ReturnType<typeof build>>();
 export function bracket(n:number,double=false,rematch=false){
@@ -189,12 +197,10 @@ export function validate(c:Cup) {
  if(new Set(c.players.map(t=>t.name.trim().toLowerCase())).size!==c.players.length) return 'Każdy gracz musi mieć inny nick.';
  for(const [i,m] of c.matches.entries()){
    const [a,b]=m.scores, toWin=(m.bo+1)/2;
-   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.time)) return label(c,i)+' wymaga godziny startu.';
    if(i>format(c).final){
      if(m.status!=='soon'||a||b)return 'Decydujący finał nie jest potrzebny.';
      continue;
    }
-   if(sources(c,i).some(s=>c.matches[s].time>=m.time)) return label(c,i)+' musi się zacząć później niż poprzednia runda.';
    if(m.status!=='soon' && opponents(c,i).includes(-1)) return label(c,i)+' czeka na obu graczy.';
    if(m.status==='soon' && (a||b)) return 'Zaplanowany mecz musi mieć wynik 0 do 0.';
    if(m.status==='live' && Math.max(a,b)>=toWin) return label(c,i)+' ma już zwycięzcę. Wybierz status „Zakończony”.';
@@ -202,17 +208,10 @@ export function validate(c:Cup) {
  }
  return '';
 }
-const toMinutes=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3));
-const clock=(m:number)=>[Math.floor(m/60),m%60].map(t=>String(t).padStart(2,'0')).join(':');
 export function resetMatch(m:Match):Match {return {...m,scores:[0,0],status:'soon'}}
 export function editMatch(c:Cup,i:number,match:Match) {
   const matches=c.matches.slice(), cleared:number[]=[];
   matches[i]=match;
-  // A hidden deciding series should not prevent a later grand final kickoff.
-  if(c.double&&i===matches.length-2&&winner(match)===1&&matches[i+1].time<=match.time){
-    const minutes=Math.min(1439,toMinutes(match.time)+25);
-    matches[i+1]={...matches[i+1],time:clock(minutes)};
-  }
   if(winner(match)!==winner(c.matches[i])){
     // A changed result affects both the winner's and the loser's paths.
     const changed=new Set([i]);
@@ -225,36 +224,25 @@ export function editMatch(c:Cup,i:number,match:Match) {
   }
   return {next:{...c,matches},cleared}
 }
-// Match settings follow their position in the tree. New fixtures take their
-// round's kickoff time, with an earlier slot reserved for each dependency.
+// Keep series formats for corresponding rounds when the roster changes.
 export function resizeSchedule(c:Cup,n:number,double=!!c.double):Match[]{
  const old=bracket(c.players.length,!!c.double,true),plan=bracket(n,double,true);
  if(n===c.players.length&&double===!!c.double)return c.matches.map(resetMatch);
- const first=Math.min(...c.matches.map(m=>toMinutes(m.time)),1440-plan.rounds.length);
- const step=Math.min(25,Math.floor((1439-first)/Math.max(1,plan.rounds.length-1)));
- const schedule:Match[]=[];
- for(const id of plan.nums){
-   const round=plan.stageOf[id],distance=plan.rounds.length-1-round;
-   const fromEnd=plan.stageOf[plan.upper]-round;
+ return plan.nums.map((id):Match=>{
+   const fromEnd=plan.stageOf[plan.upper]-plan.stageOf[id];
    const oldRound=plan.board[id]==='upper'?old.rounds[old.stageOf[old.upper]-fromEnd]??[]:[];
    const sibling=oldRound.find(k=>old.positions[k].index===plan.positions[id].index);
    const other=sibling??oldRound[0];
-   let time=first+(plan.board[id]==='upper'?step*round:0);
-   if(plan.stageOf[plan.upper]===old.stageOf[old.upper]&&other!==undefined)time=toMinutes(c.matches[other].time);
-   for(const slot of plan.tree[id]){
-     if(typeof slot!=='number')time=Math.max(time,toMinutes(schedule[slot.from].time)+(plan.board[id]==='upper'?1:step));
-   }
-   schedule.push({time:clock(Math.min(1439-distance,time)),scores:[0,0],status:'soon',
-     bo:plan.board[id]==='finals'?5:c.matches[other]?.bo??(id===plan.final?5:3)});
- }
- return schedule;
+   const bo=plan.board[id]==='finals'?5:c.matches[other]?.bo??(id===plan.final?5:3);
+   return {bo,scores:[0,0],status:'soon'};
+ });
 }
 // Initial roster for a new database. Never overwrites an existing tournament.
 const initial:Cup={
  date:'2026-12-18',demo:false,map:'Howling Abyss',rules:'',
  players:["mateochad","impostorpiotrus","v0ke____","szczvr","dancinwithcats","Spoffort","Monka962","hikikomori","patrico9","Kiyanek"].map((name,i)=>({name,icon:[2,7,1,4,5,6,1,9,8,3][i]})),
- matches:['18:30','18:30','18:55','18:55','19:20','19:20','20:00','20:45','21:30'].map((time,i)=>({
-    time,status:'soon',bo:i===8?5:3,scores:[0,0]
+ matches:Array.from({length:9},(_,i):Match=>({
+    status:'soon',bo:i===8?5:3,scores:[0,0]
  }))
 };
 export const sample:Cup={...initial,double:true,matches:resizeSchedule(initial,initial.players.length,true)};

@@ -3,7 +3,7 @@ import {useEffect,useRef,useState, type CSSProperties} from 'react';
 import {Swords, Check, Plus, Minus, UsersRound, Volume2,VolumeX, Shuffle,PanelRightClose,PanelRightOpen,Search, Snowflake, Maximize, Minimize, Settings, CalendarDays, X, Pencil, CircleAlert, Play, Radio, LogOut} from 'lucide-react';
 import {type Snapshot, type Cup, type Match, type Player,bracket,format,icons,ICON_COUNT,MIN_PLAYERS,MAX_PLAYERS,validSize,playerCount,matchCount,countPL,resizeSchedule,record,states,label,opponents,nameOf,datePL,winner,validate,editMatch,resetMatch} from '../lib/cup';
 
-import {featured} from '../lib/air';
+import {featured,matchOrder} from '../lib/air';
 import {useFeed} from './use-feed';
 import {Bracket,Crest,MatchStatus} from './bracket';
 import {StreamSetup} from './broadcast';
@@ -13,19 +13,20 @@ type Modal={kind:'add'}|{kind:'settings'}|{kind:'stream'}|{kind:'match'|'player'
 type Open=(m:Modal)=>void;
 
 function Matches({cup:c,open}:{cup:Cup,open:Open}){
- const {stages,stageOf,nums}=format(c);
+ const {stages,stageOf}=format(c);
+ const {live,ready,waiting,done}=matchOrder(c);
+ const nums=[...live,...ready,...waiting,...done];
  const [filter,setFilter]=useState(0);
  return <div className="pane">
   <div className="filters">{['Wszystkie',...stages].map((s,i)=><button key={i} aria-pressed={filter===i} onClick={()=>setFilter(i)}>{s}</button>)}</div>
-  <div className="list">{nums.filter(i=>!filter||stageOf[i]===filter-1).sort((a,b)=>c.matches[a].time.localeCompare(c.matches[b].time)).map(i=>{
+  <div className="list">{nums.filter(i=>!filter||stageOf[i]===filter-1).map(i=>{
     const m=c.matches[i], w=winner(m),[a,b]=opponents(c,i);
     return <button className="fixture" key={i} onClick={()=>open({kind:'match',id:i})}>
-      <span className="when">{m.time}<small>{label(c,i)}</small></span>
+      <span className="when">Mecz {i+1}<small>{label(c,i)}</small></span>
       <span className="duel"><span className={w===0?'gold':''}>{nameOf(c,i,0)}</span><Crest player={c.players[a]}/><b>{m.status==='soon'?'vs':m.scores.join(' : ')}</b><Crest player={c.players[b]}/><span className={w===1?'gold':''}>{nameOf(c,i,1)}</span></span>
-      <span className="fixture-end">{m.status==='soon'?states.soon:<MatchStatus match={m}/>}<small>BO{m.bo}</small></span>
+      <span className="fixture-end">{m.status==='soon'?(a<0||b<0?'Oczekuje':!live.length&&ready[0]===i?'Następny':'Do rozegrania'):<MatchStatus match={m}/>}<small>BO{m.bo}</small></span>
     </button>
   })}</div>
-  <p className="muted note">Godziny spotkań podano według czasu polskiego.</p>
  </div>
 }
 function AddButton({cup,open,compact=false}:{cup:Cup,open:Open,compact?:boolean}){
@@ -53,7 +54,7 @@ function MatchView({c,id,admin,edit,open}:{c:Cup,id:number,admin:boolean,edit:()
   <div className="versus">{opponents(c,id).map((player,k)=><button key={k} disabled={player<0} onClick={()=>open({kind:'player',id:player})}><Crest player={c.players[player]}/><strong className={winner(m)===k?'gold':''}>{nameOf(c,id,k)}</strong></button>)}
    <b>{m.status==='soon'?'vs':m.scores.join(' : ')}</b>
   </div>
-  <p className="note">{datePL(c.date)}, godz. {m.time} <span>·</span> Czas polski</p>
+  <p className="note">Mecz {id+1} <span>·</span> {datePL(c.date)}</p>
   <div className="format">Mapa<strong>{c.map}</strong></div>
   <div className="format">Format<strong>Do {(m.bo+1)/2} {m.bo===1?'wygranej':'wygranych'}</strong></div>
   {c.double&&id<=plan.upper&&<div className="format">Po porażce<strong>{label(c,drop)}</strong></div>}
@@ -71,7 +72,7 @@ function PlayerView({c,id,admin,edit,open}:{c:Cup,id:number,admin:boolean,edit:(
   <h3>Mecze gracza</h3>
   {format(c).nums.filter(i=>opponents(c,i).includes(id)).map(i=>{
    const m=c.matches[i],k=opponents(c,i)[0]===id?1:0;
-   return <button className="player-game" key={i} onClick={()=>open({kind:'match',id:i})}><small>{label(c,i)}</small><b>{nameOf(c,i,k)}</b><span>{m.status==='soon'?m.time:m.scores[1-k]+' : '+m.scores[k]}</span></button>
+   return <button className="player-game" key={i} onClick={()=>open({kind:'match',id:i})}><small>{label(c,i)}</small><b>{nameOf(c,i,k)}</b><span>{m.status==='soon'?'Mecz '+(i+1):m.scores[1-k]+' : '+m.scores[k]}</span></button>
   })}
   {admin&&<button className="primary" onClick={edit}><Pencil/>Edytuj gracza</button>}
  </>
@@ -84,9 +85,10 @@ function MatchEditor({c,id,save,busy}:{c:Cup,id:number,save:Save,busy:boolean}){
  const {next,cleared}=editMatch(c,id,m);
  const error=validate(next);
  return <form onSubmit={e=>{e.preventDefault();if(!error)save(next)}}>
-   <div className="fields"><label>Godzina<input required type="time" value={m.time} onChange={e=>set({...m,time:e.target.value})}/></label>
-   <label>Format<select value={m.bo} onChange={e=>set({...m,bo:Number(e.target.value) as Match['bo']})}>{[1,3,5].map(b=><option key={b} value={b}>BO{b}</option>)}</select></label></div>
+   <div className="fields">
+   <label>Format<select aria-label="Format" value={m.bo} onChange={e=>set({...m,bo:Number(e.target.value) as Match['bo']})}>{[1,3,5].map(b=><option key={b} value={b}>BO{b}</option>)}</select></label>
    <label>Status<select aria-label="Status" value={m.status} disabled={waiting} onChange={e=>set(e.target.value==='soon'?resetMatch(m):{...m,status:e.target.value as Match['status']})}>{Object.entries(states).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+   </div>
    {waiting?<p className="muted">Wynik będzie dostępny po wyłonieniu obu graczy.</p>:m.status!=='soon'&&[0,1].map(k=><label key={k} className="edit-score"><Crest player={c.players[opponents(c,id)[k]]}/><strong>{nameOf(c,id,k)}</strong><select value={m.scores[k]} onChange={e=>{const s:[number,number]=[...m.scores];s[k]=Number(e.target.value);set({...m,scores:s})}}>{[0,1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>)}
    {cleared.length>0&&<p className="warn">Zmiana zwycięzcy wyzeruje także wyniki kolejnych spotkań ({cleared.map(i=>label(c,i)).join(', ')}).</p>}
    {error&&<p className="warn">{error}</p>}
@@ -316,7 +318,7 @@ function Home({cup:c,open,art,setArt}:{cup:Cup,open:Open,art:number,setArt:(n:nu
     <p className="lobby-meta">League of Legends <span>·</span> 1 vs 1 <span>·</span> {datePL(c.date)}</p>
     <button className="feature" onClick={()=>open({kind:'match',id})}>
      <span className="feature-label">{m.status==='live'?<MatchStatus match={m}/>:m.status==='soon'?'Najbliższy mecz':'Zakończono'}<span>·</span>{label(c,id)}</span>
-     <span className="duel"><span>{nameOf(c,id,0)}</span><b>{m.status==='soon'?m.time:m.scores.join(' : ')}</b><span>{nameOf(c,id,1)}</span></span>
+     <span className="duel"><span>{nameOf(c,id,0)}</span><b>{m.status==='soon'?'vs':m.scores.join(' : ')}</b><span>{nameOf(c,id,1)}</span></span>
     </button>
    </div>
    <div className="scenes" aria-label="Wybór tła">{artNames.map((name,i)=><button key={i} title={name} onClick={()=>setArt(i)} aria-label={'Tło '+name} aria-pressed={art===i}><img alt="" src={'/'+name.toLowerCase()+'.jpg'}/></button>)}</div>

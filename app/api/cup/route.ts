@@ -10,7 +10,7 @@ const payload=z.object({
  cup:z.object({
   double:z.boolean().optional(),
   players:z.array(z.object({name:z.string().trim().min(1).max(24),icon:z.number().int().min(0).max(ICON_COUNT-1)})).min(MIN_PLAYERS).max(MAX_PLAYERS),
-  matches:z.array(z.object({time:z.string().length(5),scores:z.tuple([score,score]),bo:z.union([z.literal(1),z.literal(3),z.literal(5)]),status:z.enum(['live','done','soon'])})).min(MIN_PLAYERS-1).max(2*MAX_PLAYERS-1),
+  matches:z.array(z.object({scores:z.tuple([score,score]),bo:z.union([z.literal(1),z.literal(3),z.literal(5)]),status:z.enum(['live','done','soon'])})).min(MIN_PLAYERS-1).max(2*MAX_PLAYERS-1),
   date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),demo:z.boolean(),map:z.string().trim().min(1).max(44),rules:z.string().trim().max(700)
  })
 });
