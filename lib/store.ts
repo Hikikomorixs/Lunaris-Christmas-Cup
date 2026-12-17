@@ -1,7 +1,7 @@
 import 'server-only';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { nums, opponents, sample, winner, type Cup } from './cup';
+import { format, opponents, sample, winner, type Cup } from './cup';
 
 import type {CastState,Selection,Pair} from './air';
 
@@ -44,7 +44,7 @@ function onDisk<T>(operation:(db:LocalDB)=>T,write=true):T{
 async function stored(){
   const raw=local ? onDisk(db=>db[stateKey]?.value,false)
     : ready ? await redis<string|null>('GET',stateKey) : null;
-  const data=raw?JSON.parse(raw):{cup:sample,version:0};
+  const data=raw?JSON.parse(raw):{cup:ready?sample:{...sample,demo:true},version:0};
   const state:CastState={cup:data.cup,version:data.version,picks:data.picks??{}};
   return {raw:raw||'',state};
 }
@@ -72,12 +72,19 @@ async function commit(raw:string,next:CastState){
     return 1`,1,stateKey,raw,value))===1;
 }
 
-export async function saveCup(cup:Cup,version:number){
+export async function saveCup(cup:Cup,version:number,confirmReset=false){
   for(let n=0;n<3;n++){
     const {raw,state}=await stored();
     if(state.version!==version)return false;
     const prev=state.cup,picks:CastState['picks']={};
-    for(const id of nums){
+    if(prev.players.length!==cup.players.length||!!prev.double!==!!cup.double){
+      if(cup.matches.some(m=>m.status!=='soon')||
+        (!confirmReset&&!prev.demo&&prev.matches.some(m=>m.status!=='soon')))return 'reset';
+      // IDs change when a different number of players enter the bracket.
+      if(await commit(raw,{cup,version:version+1,picks:{}}))return true;
+      continue;
+    }
+    for(const id of format(cup).nums){
       const a=prev.matches[id],b=cup.matches[id],entry=state.picks[id];
       const old=opponents(prev,id),players=opponents(cup,id);
       const samePair=prev.date===cup.date && prev.demo===cup.demo &&
@@ -96,7 +103,7 @@ export async function saveCup(cup:Cup,version:number){
 export async function setPicks(id:number,pair:Pair,intro:boolean,version:number,rev:string){
   const {raw,state}=await stored();
   if(state.version!==version || (state.picks[id]?.rev??'')!==rev)return false;
-  if(state.cup.matches[id].status==='done'||opponents(state.cup,id).includes(-1))return false;
+  if(id>format(state.cup).final||!state.cup.matches[id]||state.cup.matches[id].status==='done'||opponents(state.cup,id).includes(-1))return false;
   const next:Selection={pair,intro:intro?Date.now():0,won:0,rev:crypto.randomUUID()};
   state.picks[id]=next;
   return await commit(raw,state)?state:false;

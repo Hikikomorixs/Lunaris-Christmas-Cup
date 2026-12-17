@@ -126,3 +126,10 @@
  .cue-buttons{gap:8px}.cue-buttons button{font-size:.81rem;padding:10px 6px;gap:6px}
  .cue-buttons .test-vs{flex-basis:100%}
 }
+.desk-source-links{display:flex;align-items:center;gap:17px}
+.desk-source-links a{color:#ffe0a6;text-underline-offset:4px;font-size:.9rem}
+@media(max-width:680px){
+ .desk-nav{flex-wrap:wrap}
+ .desk-source-links{justify-content:space-between;flex-wrap:wrap}
+ .desk-source-links a{font-size:.8rem}
+}

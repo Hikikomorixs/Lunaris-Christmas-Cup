@@ -1,0 +1,89 @@
+/* On the web the entire tree and a single round share one set of cards. */
+.workspace .round-tabs{flex-wrap:wrap}
+.workspace .round-tabs button{white-space:nowrap;flex:1 1 auto}
+.workspace .bracket.large .tree{--pitch:116px;--row:37px;--g:clamp(22px,2.25cqw,42px)}
+.workspace .bracket.large .line{font-size:.92rem;gap:6px;padding-left:9px}
+.workspace .bracket.large .phase-label{font-size:clamp(.88rem,1.14cqw,1.24rem)}
+.bracket .destination{font:500 .8rem/1.25 Inter,sans-serif}
+@media(min-width:841px){
+ .workspace .bracket.large .round-tabs{margin-top:5px;display:flex;width:94%;max-width:1070px;gap:6px}
+ .workspace .bracket.large .round-tabs button{padding:10px 12px}
+ .workspace .bracket.large .round-tabs button.default-round:not(:hover){color:#c5d0df;border-color:#465b70;background:#061324b3}
+ .workspace .bracket.large:not(.focus-stage) .tree-viewport{width:100%;overflow:auto;max-height:calc(100svh - var(--head) - 25px);scrollbar-color:#82683e #071524;scrollbar-width:thin}
+ .workspace .bracket.large:not(.focus-stage) .tree{min-width:calc(var(--cols)*211px);padding-inline:10px}
+ .workspace .bracket.large:not(.focus-stage) .phase-label{position:sticky;top:0;z-index:2;padding-top:10px;background:linear-gradient(#071a2c 60%,transparent)}
+ .workspace .bracket.large.focus-stage .tree{display:block;max-width:1360px;margin-bottom:56px}
+ .workspace .bracket.large.focus-stage .phase:not(.current),.workspace .bracket.large.focus-stage :is(.branch,.feed,.phase-label){display:none}
+ .workspace .bracket.large.focus-stage .tracks{display:flex;flex-wrap:wrap;justify-content:center;gap:50px 28px}
+ .workspace .bracket.large.focus-stage .slot{width:clamp(224px,22%,330px);margin-bottom:20px}
+ .workspace .bracket.large.focus-stage .final-phase{margin:170px auto 110px}
+ .workspace .bracket.large.focus-stage .destination{display:block;text-align:center;margin-top:30px;color:#c5b391}
+}
+@media(max-width:840px){
+ .workspace .round-tabs .all-rounds{display:none}
+ .workspace .bracket.large .tree{--row:46px}
+ .workspace .bracket .phase:not(.final-phase) .tracks{gap:73px}
+ .workspace .bracket .phase:not(.final-phase){margin-bottom:80px}
+ .workspace .bracket .final-phase{margin-top:148px}
+ .workspace .bracket .prize{height:120px}
+ .workspace .filters,.workspace .round-tabs{row-gap:6px}
+}
+.cup-size,.step-count,.seed-preview>div{display:flex;align-items:center}
+.cup-size{justify-content:space-between;gap:10px;border-block:1px solid #3c5265;padding:17px 0 15px}
+.cup-size label{margin:0 0 4px;font:500 1.4rem/1.05 Newsreader,serif;letter-spacing:-.02em;color:#fff0d4}
+.cup-size span{display:block;font-size:.85rem;color:#bacbdb}
+.step-count{flex:none;background:#03101e;border:1px solid #8a7246}
+.step-count button{display:grid;place-items:center;min-height:44px;width:42px;color:#ebc488}
+.step-count button:hover:enabled{color:#feefd5;background:#162a3b}
+.step-count button:disabled{opacity:.42}
+.step-count input{padding:0 3px;margin:0;text-align:center;min-height:40px;width:50px;appearance:textfield;border:0;border-inline:1px solid #354658;border-radius:0;font:550 1.32rem Inter,sans-serif;font-variant-numeric:tabular-nums}
+.step-count input::-webkit-inner-spin-button,.step-count input::-webkit-outer-spin-button{appearance:none;margin:0}
+.size-summary{margin:11px 0 16px;color:#c7d7e5;line-height:1.55;font-size:.93rem}
+.modal .caution{color:#ffd198;overflow-wrap:anywhere;line-height:1.4}
+.modal .reset input{flex-shrink:0}
+.seed-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 15px;margin-top:16px}
+.seed-list .seed{min-width:0;margin:0}
+.seed-list .seed span{min-width:1.15em;text-align:right;font-size:.9rem}
+.seed-list .seed input{font-size:.95rem;min-height:41px;padding:8px 9px}
+.new-seed input{border-color:#b69860;background:#0f2234}
+.seed-preview{border-block:1px solid #314256;margin-top:19px;padding:11px 0}
+.seed-preview summary{cursor:pointer;color:#ecd299;font-size:.94rem}
+.seed-preview>div{justify-content:space-between;gap:10px;border-top:1px solid #243b4c;padding:8px 0;font-size:.87rem}
+.seed-preview small{flex:none;color:#b5c4d2}
+.seed-preview span{overflow-wrap:anywhere;text-align:right}
+.seed-preview em{color:#dfc88f;padding-inline:3px}
+.seed-preview summary+div{margin-top:10px}
+.director-links.second-source h3{margin:18px 0 4px;color:#f2d59f;font:500 1.36rem Newsreader,serif}
+@media(max-width:535px){
+ .seed-list{gap:10px}
+ .seed-list .seed{gap:4px}
+ .seed-list .seed input{font-size:.9rem;padding-inline:5px}
+ .seed-list .crest{display:none}
+ .step-count button{width:34px}
+ .step-count input{width:42px}
+ .cup-size label{font-size:1.2rem}
+ .cup-size span{font-size:.77rem}
+}
+@media(max-width:350px){.cup-size{flex-wrap:wrap}.seed-list{grid-template-columns:1fr}}
+.board-tabs{display:flex;justify-content:center;gap:12px;width:94%;margin:2px auto 21px}
+.board-tabs button{font:500 1rem/1.2 Inter,sans-serif;letter-spacing:.01em;color:#c3d0df;padding:11px 20px;border-bottom:1px solid #57677a;background:#0514249c}
+.board-tabs button:hover,.board-tabs button[aria-pressed=true]{color:#ffe7b0;border-color:#e7bf74;background:linear-gradient(180deg,#c19a4d05,#c19a4d2e)}
+.bracket .branch.downward{transform:scaleY(-1)}
+.modal .double-toggle{margin:19px 0 5px;color:#ffe4ae}
+.workspace .draw.dense .tree{--g:clamp(16px,2.1cqw,38px)}
+.workspace .draw.dense .phase-label{font-size:clamp(.8rem,1.08cqw,1.1rem)}
+.workspace .draw.dense .line{font-size:clamp(.79rem,1.14cqw,1rem);gap:5px;padding-left:6px}
+@media(min-width:841px){
+ .workspace .draw.dense .tree-viewport{overflow-x:auto;scrollbar-color:#82683e #071524;scrollbar-width:thin}
+ .workspace .draw.dense .bracket:not(.focus-stage) .tree{min-width:calc(var(--cols)*192px);padding-inline:10px}
+ .workspace .draw:has(.board-tabs) .tree{--pitch:clamp(110px,calc((100svh - var(--head) - var(--hero) - 193px)/4),178px)}
+ .workspace .draw:has(.board-tabs) .bracket.large .tree{--pitch:116px}
+}
+@media(max-width:840px){
+ .board-tabs{gap:4px;margin:6px auto 15px}
+ .board-tabs button{padding:10px 4px;flex:1;font-size:clamp(.78rem,3.55vw,.96rem)}
+ .workspace .draw.dense .line{font-size:1rem}
+ .workspace .draw-finals .final-phase{margin-top:156px}
+}
+.camera-links>div button{display:inline-flex;align-items:center;gap:8px}
+.camera-links>div button svg{height:17px;width:17px}

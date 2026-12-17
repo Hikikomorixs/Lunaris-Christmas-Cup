@@ -1,0 +1,76 @@
+/* This OBS scene is always the full bracket, without the interactive client. */
+html:has(.bracket-screen),body:has(.bracket-screen){overflow:hidden}
+.bracket-screen{
+ --u:min(1vw,1.8vh);--top:22.5vh;--low:9.5vh;--caps:5.5vh;--shift:1.04vh;
+ position:fixed;inset:0;isolation:isolate;display:grid;align-content:stretch;grid-template-rows:var(--top) 1fr var(--low);
+ color:#f6f7fa;overflow:hidden;background:#04101f;cursor:none;pointer-events:none;user-select:none
+}
+.bracket-screen .backdrop{z-index:-1}
+.bracket-screen .poppy,.bracket-screen .braum{height:36vh}
+.bracket-screen .vista{height:102vh;opacity:.53}
+.bracket-screen.waiting{display:grid;place-items:center;grid-template-rows:1fr;font:450 5vw Newsreader,serif;color:#f6dfa9}
+.board-heading{text-align:center;align-self:center;display:grid;justify-items:center;gap:1.4vh}
+.board-heading h1{font:400 calc(5.5 * var(--u))/.95 Newsreader,serif;color:#fffbef;letter-spacing:-.04em;text-shadow:0 .2vh 2vh #010b1d;font-variation-settings:"opsz" 38}
+.board-heading em{font-weight:400;color:#ffe1a6}
+.board-heading>div{color:#e0eaf4;font:500 calc(1.05 * var(--u))/1.2 Inter,sans-serif;letter-spacing:.015em}
+.board-heading span{color:#e6c087;margin:0 .5vw}
+.bracket-screen .tree{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--g);width:93.4%;margin:0 auto;max-width:min(94vw,calc(var(--cols) * 28vw));--g:3.85vw;--pitch:calc((100vh - var(--top) - var(--low) - var(--caps))/var(--rows));--row:calc(var(--pitch)*.318)}
+.bracket-screen .phase{display:block;min-width:0;margin:0}
+.bracket-screen .phase-label{display:block;margin:0;height:var(--caps);font-size:calc(1.26 * var(--u));letter-spacing:.06em;white-space:nowrap;line-height:1.12}
+.bracket-screen .phase-label:after{height:1.3vh;margin-top:.7vh}
+.bracket-screen .tracks{display:grid;grid-template-rows:repeat(var(--rows),var(--pitch));gap:0}
+.bracket-screen .slot{margin:0 0 calc(var(--shift)*2);width:100%}
+.bracket-screen .branch,.bracket-screen .feed{display:block}
+.bracket-screen .prize{height:min(17vh,10vw);bottom:calc(100% + 1.4vh)}
+.bracket-screen .line{font-size:min(calc(1.24 * var(--u)),calc(var(--row)*.51));gap:.62vw;padding-left:.83vw}
+.bracket-screen .line .player-name.long,.bracket-screen .empty .player-name{line-height:1.03;font-size:.88em}
+.bracket-screen .line .crest{width:calc(var(--row)*.7);height:calc(var(--row)*.7)}
+.bracket-screen .line b{font-size:1.24em}
+.bracket-screen .under{font-size:calc(.93 * var(--u));gap:.68vw;top:calc(100% + .73vh);font-weight:500;line-height:1.15}
+.bracket-screen .under>span+span{padding-left:.65vw}
+.bracket-screen .victor{position:absolute;top:calc(100% + 5.3vh);margin:0;font-size:calc(var(--u)*1.12);gap:.5vh}
+.bracket-screen .victor strong{font:500 calc(var(--u)*1.85)/1.1 Newsreader,serif}
+.board-info{border-top:1px solid #aa8b5380;background:#010b16a6;display:flex;align-items:center;justify-content:center;gap:1.45vw;font-size:calc(1.24 * var(--u))}
+.board-info>span{display:flex;align-items:center;gap:.7vw;color:#efd29a;letter-spacing:.02em;line-height:1;font-size:.93em;border-right:1px solid #796541;padding-right:1.45vw}
+.board-info>span.live::before{content:'';width:.55vw;height:.55vw;background:#ff655e;border-radius:50%;box-shadow:0 0 1.2vh #ff514f}
+.board-info>strong{display:flex;align-items:center;gap:.6vw;font-weight:600;white-space:nowrap}
+.board-info b{font:520 1.52em/1 Newsreader,serif;font-variant-numeric:lining-nums;color:#ffdfab;padding-top:.45vh}
+.board-info .crest{height:1.65em;width:1.65em}
+.bracket-screen:not(.depth-4){--top:14vh;--low:7.8vh;--caps:4.7vh;--shift:.78vh}
+.bracket-screen:not(.depth-4) .tree{--g:2.4vw;--row:calc(var(--pitch)*.32)}
+.bracket-screen:not(.depth-4) .board-heading{gap:.7vh}
+.bracket-screen:not(.depth-4) .board-heading h1{font-size:calc(3.9 * var(--u))}
+.bracket-screen:not(.depth-4) .board-heading>div{font-size:calc(.92 * var(--u))}
+.bracket-screen:not(.depth-4) .under{font-size:min(calc(.87 * var(--u)),1.6vh);top:calc(100% + .35vh)}
+.bracket-screen:not(.depth-4) .phase-label{font-size:calc(1.11 * var(--u))}
+.bracket-screen:not(.depth-4) .poppy,.bracket-screen:not(.depth-4) .braum{height:24vh}
+.bracket-screen:is(.depth-16,.depth-32){--top:9vh;--low:6vh;--caps:4vh;--shift:0vh}
+.bracket-screen:is(.depth-16,.depth-32) .board-heading>div,.bracket-screen:is(.depth-16,.depth-32) .under{display:none}
+.bracket-screen:is(.depth-16,.depth-32) .board-heading h1{font-size:calc(3.1 * var(--u))}
+.bracket-screen.depth-16 .tree{--row:calc(var(--pitch)*.425)}
+.bracket-screen.depth-16 .line{font-size:min(.88vw,1.55vh)}
+.bracket-screen.depth-16 .line .player-name,.bracket-screen.depth-32 .line .player-name{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bracket-screen.depth-32 .tree{--g:1.7vw;--row:calc(var(--pitch)*.83);--box:calc(var(--row) + 2px)}
+.bracket-screen.depth-32 .box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bracket-screen.depth-32 .line{gap:.14vw;padding-left:.25vw;font-size:min(.68vw,1.37vh)}
+.bracket-screen.depth-32 .line+.line{border-top:0;border-left:1px solid #806c48}
+.bracket-screen.depth-32 .line .crest,.bracket-screen.depth-32 .check{display:none}
+.bracket-screen.depth-32 .line.won .player-name{color:#ffdc94}
+.bracket-screen.depth-32 .game.final .box{box-shadow:0 0 0 1px #e4c686}
+.bracket-screen .board-heading>div{display:block}
+.bracket-screen .draw.dense .tree{--g:min(2.4vw,calc(11vw / var(--cols)))}
+.bracket-screen .draw.dense .phase-label{font-size:min(1.02vw,calc(7.5vw / var(--cols)))}
+.bracket-screen .draw.dense .line{font-size:min(calc(var(--row)*.51),calc(5.7vw/var(--cols)));gap:.33vw;padding-left:.43vw}
+.bracket-screen .draw.dense .line .crest{max-width:calc(10vw/var(--cols));max-height:calc(10vw/var(--cols))}
+.bracket-screen .draw.dense .under{font-size:min(.85vw,calc(5.9vw/var(--cols)));gap:.35vw}
+.bracket-screen .draw-finals .tree{max-width:calc(26vw * var(--cols))}
+.bracket-screen .draw-finals .prize{height:18vh}
+.bracket-screen .draw-finals .line{font-size:1.43vw}
+.bracket-screen .line .player-name{min-width:0}
+.bracket-screen .draw .slot .under{white-space:nowrap}
+.bracket-screen:is(.depth-16,.depth-32) .board-heading{display:flex;align-items:center;justify-content:center;gap:2vw}
+.bracket-screen:is(.depth-16,.depth-32) .board-heading>div{display:block}
+.bracket-screen.depth-32 .draw.dense .line{font-size:min(.68vw,1.37vh)}
+.bracket-screen.depth-32 .draw.dense .phase-label{font-size:1vw}
+.bracket-screen.depth-16 .draw.dense .line{font-size:min(.83vw,1.44vh)}
+.bracket-screen .draw-lower.dense .line .player-name{font-size:.92em}

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {MAX_PLAYERS} from '../../../lib/cup';
 import {allowedStudio,permitted,reply,unavailable} from '../../../lib/auth';
 import {readBroadcast,setPicks} from '../../../lib/store';
 import champions from '../../../lib/champions.json';
@@ -6,7 +7,7 @@ import champions from '../../../lib/champions.json';
 const ids=new Set(champions.map(ch=>ch.id));
 const champion=z.string().refine(id=>ids.has(id)).nullable();
 const payload=z.object({
-  id:z.number().int().min(0).max(8), pair:z.tuple([champion,champion]), intro:z.boolean(),
+  id:z.number().int().min(0).max(2*MAX_PLAYERS-2), pair:z.tuple([champion,champion]), intro:z.boolean(),
   version:z.number().int().nonnegative(),rev:z.string().max(64)
 }).strict();
 export const dynamic='force-dynamic';

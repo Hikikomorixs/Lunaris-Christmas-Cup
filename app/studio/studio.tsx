@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Check, Copy, MonitorPlay, Radio, RotateCcw, Search, X} from 'lucide-react';
-import {label,nums,nameOf,opponents,states,type Cup} from '../../lib/cup';
+import {label,format,nameOf,opponents,states,type Cup} from '../../lib/cup';
 import {query,type CastFeed,type Options,type Pair} from '../../lib/air';
 import {art,hero,heroes,Icon,Presentation,Scorebar,useAir} from '../on-air';
 
@@ -27,19 +27,21 @@ export function Studio({options,initial}:{options:Options,initial:CastFeed}){
   const [copy,setCopy]=useState(false);
   const [origin,setOrigin]=useState('');
   const [changed,setChanged]=useState(false);
-  const link=origin+'/overlay'+query(options);
+
   useEffect(()=>{
     if(location.hash)history.replaceState(null,'',location.pathname+location.search);
     setOrigin(location.origin);
   },[]);
   if(!feed)return null;
   const c=feed.cup;
-  const target=options.pinned;
+  const target=options.pinned!==undefined&&options.pinned<=format(c).final?options.pinned:undefined;
+  const link=origin+'/overlay'+query({...options,pinned:target});
   const props={id,cup:c,pair:entry?.pair,flip:options.flip};
   return <main className="desk">
     <div className="desk-nav">
       <div className="desk-brand"><img src="/cup.png" alt=""/><div>Lunaris <em>Christmas Cup</em><small>Studio transmisji</small></div></div>
-      <button onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopy(true);setTimeout(()=>setCopy(false),2600)}catch{notify(link)}}}>{copy?<Check/>:<Copy/>}{copy?'Skopiowano':'Kopiuj adres OBS'}</button>
+      <div className="desk-source-links"><a href="/overlay/drabinka" target="_blank" rel="noreferrer">Drabinka OBS</a>
+      <button onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopy(true);setTimeout(()=>setCopy(false),2600)}catch{notify(link)}}}>{copy?<Check/>:<Copy/>}{copy?'Skopiowano':'Kopiuj adres OBS'}</button></div>
     </div>
     <div className="desk-grid">
       <section className="programme">
@@ -49,20 +51,20 @@ export function Studio({options,initial}:{options:Options,initial:CastFeed}){
           {cue&&<Presentation {...props} key={cue.rev} kind={cue.kind}/>}
         </div>
         <label className="studio-match">Mecz do obsługi
-          <select value={selected??''} onChange={e=>{
+          <select value={selected!==undefined&&selected<=format(c).final?selected:''} onChange={e=>{
             const v=e.target.value===''?undefined:Number(e.target.value);
             select(v);setChanged(v!==target);notify('');
           }}>
-            <option value="">Automatycznie · {label(id)}</option>
-            {nums.map(i=><option key={i} value={i}>{label(i)} · {nameOf(c,i,0)} vs {nameOf(c,i,1)}</option>)}
+            <option value="">Automatycznie · {label(c,id)}</option>
+            {format(c).nums.map(i=><option key={i} value={i}>{label(c,i)} · {nameOf(c,i,0)} vs {nameOf(c,i,1)}</option>)}
           </select>
         </label>
         {changed&&<p className="studio-note">Wybór dotyczy obsługi meczu. Źródło OBS zachowuje {target===undefined?'tryb automatyczny':'przypisany mecz'}. <button onClick={()=>{select(target);setChanged(false)}}>Wróć do źródła</button></p>}
-        <div className="studio-info"><span>{label(id)}</span><span>{states[c.matches[id].status]}</span><span>BO{c.matches[id].bo}</span></div>
+        <div className="studio-info"><span>{label(c,id)}</span><span>{states[c.matches[id].status]}</span><span>BO{c.matches[id].bo}</span></div>
         <p className="studio-note">Po zakończeniu meczu zwycięzca pojawia się na 8 sekund. Przy kolejnym meczu lub zmianie wyniku w serii wybierz bohaterów od nowa.</p>
         <a className="cast-link" target="_blank" rel="noreferrer" href={link}>Otwórz nakładkę OBS</a>
       </section>
-      <Picker key={id+'-'+(entry?.rev??'')+'-'+opponents(c,id).join('-')+'-'+c.matches[id].scores.join('-')}
+      <Picker key={c.players.length+'-'+id+'-'+(entry?.rev??'')+'-'+opponents(c,id).join('-')+'-'+c.matches[id].scores.join('-')}
         c={c} id={id} flip={options.flip} offline={offline} feed={feed} receive={receive} notify={notify} message={message} />
     </div>
   </main>;

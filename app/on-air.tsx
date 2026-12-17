@@ -1,8 +1,8 @@
 'use client';
 import {ShieldQuestionMark} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
-import {label,nums,opponents,nameOf,winner,type Cup} from '../lib/cup';
-import {featured,INTRO_MS,WIN_MS,type CastFeed,type Pair} from '../lib/air';
+import {label,format,opponents,nameOf,winner,type Cup} from '../lib/cup';
+import {latestWin,featured,INTRO_MS,WIN_MS,type CastFeed,type Pair} from '../lib/air';
 import champions from '../lib/champions.json';
 
 export const heroes=champions;
@@ -35,7 +35,7 @@ export function Scorebar({cup:c,id,flip,pair=[null,null]}:Graphic){
     </div>
     <div className="cast-label">
       <b>Lunaris Christmas Cup</b>
-      <span>{label(id)} · BO{m.bo}</span>
+      <span>{label(c,id)} · BO{m.bo}</span>
       <span className={'cast-'+m.status}>{m.status==='live'?'Na żywo':m.status==='done'?'Koniec':m.time}</span>
       {c.demo&&<span>Demo</span>}
     </div>
@@ -50,7 +50,7 @@ export function Presentation({cup:c,id,pair=[null,null],flip,kind}:{kind:'win'|'
       <div className={'victory-panel'+(h?'':' crest-only')}>
         <div className="victory-picture">{h?<img src={art(h)} alt=""/>:player&&<img src={'/clash-'+player.icon+'.png'} alt=""/>}</div>
         <div className="victory-type">
-          <div className="tv-stage">{label(id)} · BO{match.bo}</div>
+          <div className="tv-stage">{label(c,id)} · BO{match.bo}</div>
           <div className="tv-win">WINNER</div>
           <strong style={{fontSize:Math.min(9.4,62/name.length)+'cqw'}}>{name}</strong>
           <div className="tv-score"><b>{match.scores[win]} : {match.scores[1-win]}</b>{h&&<><Icon character={h}/>{h.name}</>}</div>
@@ -61,7 +61,7 @@ export function Presentation({cup:c,id,pair=[null,null],flip,kind}:{kind:'win'|'
   }
   if(kind!=='intro'||!pair[0]||!pair[1])return null;
   return <div className="tv-versus" role="status">
-    <div className="tv-round">{label(id)} · BO{match.bo} · Gra {1+match.scores[0]+match.scores[1]}</div>
+    <div className="tv-round">{label(c,id)} · BO{match.bo} · Gra {1+match.scores[0]+match.scores[1]}</div>
     <div className="tv-versus-row">{[a,1-a].map(k=>{
       const h=hero(pair[k]),name=nameOf(c,id,k);
       return h&&<div className="tv-fighter" key={k}>
@@ -108,16 +108,14 @@ export function useAir(pinned?:number,initial?:CastFeed){
     const timer=setInterval(refresh,1500);
     return ()=>{stop=true;controller.abort();clearInterval(timer)};
   },[]);
-  const auto=feed?(pinned??featured(feed.cup)):-1;
-  const previous=last.current;
-  const freshWin=feed&&previous>=0?feed.picks[previous]:undefined;
-  const recent=feed&&previous<0?nums.find(i=>{
-    const won=feed.picks[i]?.won;
-    return won&&feed.now-won<3500;
-  }):undefined;
-  const candidate=pinned??(freshWin?.won&&!seen.current.has(freshWin.rev)&&feed&&feed.now-freshWin.won<WIN_MS?previous:recent??auto);
-  const held=(pinned===undefined||pinned===cue?.id)&&cue&&cue.kind==='win'&&cue.rev===feed?.picks[cue.id]?.rev&&Date.now()<cue.end;
-  const id=held?cue.id:candidate;
+  const pin=pinned!==undefined&&feed&&pinned<=format(feed.cup).final?pinned:undefined;
+  const auto=feed?(pin??featured(feed.cup)):-1;
+  const latest=feed?latestWin(feed):undefined;
+  const result=latest===undefined?undefined:feed?.picks[latest];
+  const newWin=feed&&result?.won&&!seen.current.has(result.rev)&&
+    feed.now-result.won<(last.current===latest?WIN_MS:3500);
+  const held=cue&&cue.kind==='win'&&cue.rev===feed?.picks[cue.id]?.rev&&Date.now()<cue.end;
+  const id=pin??(newWin&&latest!==undefined?latest:held&&cue?cue.id:auto);
   const entry=feed?.picks[id];
   const active=cue&&cue.id===id&&entry?.rev===cue.rev?cue:null;
   useEffect(()=>{
